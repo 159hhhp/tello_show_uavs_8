@@ -1,0 +1,16 @@
+function [vx_uav1, vy_uav1, vz_uav1, vx_uav2, vy_uav2, vz_uav2] = follow_or_surround (p_ctrl_1, p_ctrl_2, dt, x_target, y_target, z_target, v_theta, ...
+    x_uav1, y_uav1, z_uav1, x_uav2, y_uav2, z_uav2, distance, model_idx)
+% model_idx: follow(1), surround(2)
+
+if model_idx == 1
+    [vx_uav1, vy_uav1, vz_uav1, ~] = position_controller_run(p_ctrl_1, dt, x_target, y_target, z_target+0.5, v_theta,...
+        x_uav1, y_uav1, z_uav1, distance, -1);
+    [vx_uav2, vy_uav2, vz_uav2, ~] = position_controller_run(p_ctrl_2, dt, x_target, y_target, z_target-0.5, v_theta,...
+        x_uav2, y_uav2, z_uav2, distance, -1);
+elseif model_idx == 2
+    [vx_uav1, vy_uav1, vz_uav1, ~] = position_controller_run(p_ctrl_1, dt, x_target, y_target, z_target, v_theta,...
+        x_uav1, y_uav1, z_uav1, distance, -1);
+    [vx_uav2, vy_uav2, vz_uav2, ~] = position_controller_run(p_ctrl_2, dt, x_target, y_target, z_target, v_theta,...
+        x_uav2, y_uav2, z_uav2, distance, 1);
+end
+end

@@ -1,0 +1,6 @@
+function [v_uav, p_r, p_ctrl] = follow (p_ctrl, dt, x_target, y_target, z_target, v_theta, ...
+    x_uav, y_uav, z_uav, distance)
+[vx_uav, vy_uav, vz_uav,p_r, p_ctrl] = position_controller_run(p_ctrl, dt, x_target, y_target, z_target, v_theta,...
+    x_uav, y_uav, z_uav, distance, -1);
+v_uav = [vx_uav; vy_uav; vz_uav];
+end

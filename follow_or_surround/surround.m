@@ -1,0 +1,9 @@
+function [v_uav1, v_uav2, p_r_uav1, p_r_uav2, p_ctrl1, p_ctrl2] = surround (p_ctrl_1, p_ctrl_2, dt, x_target, y_target, z_target, v_theta, ...
+    x_uav1, y_uav1, z_uav1, x_uav2, y_uav2, z_uav2, distance)
+[vx_uav1, vy_uav1, vz_uav1, p_r_uav1, p_ctrl1] = position_controller_run(p_ctrl_1, dt, x_target, y_target, z_target, v_theta,...
+    x_uav1, y_uav1, z_uav1, distance, -1);
+[vx_uav2, vy_uav2, vz_uav2, p_r_uav2, p_ctrl2] = position_controller_run(p_ctrl_2, dt, x_target, y_target, z_target, v_theta,...
+    x_uav2, y_uav2, z_uav2, distance, 1);
+v_uav1 = [vx_uav1; vy_uav1; vz_uav1];
+v_uav2 = [vx_uav2; vy_uav2; vz_uav2];
+end
