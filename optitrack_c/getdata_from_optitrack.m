@@ -17,7 +17,7 @@ for i = 1:data.nRigidBodies
     
     p(:, i) = [p(1, i); -p(3, i); p(2, i)];
     q_trans = [cos(pi/4), sin(pi/4)*[1,0,0]];
-    q(:, i) = quatmultiply_c(q_trans, q(:, i)')'; % edit
+    q(:, i) = quatmultiply(q_trans, q(:, i)')'; % edit
     eul     = quat2eul(q(:, i)',"ZYX");
     q(:, i) = eul2quat([eul(1), eul(2), eul(3)-pi/2], "ZYX")';
 end

@@ -1,21 +1,16 @@
-function [x1, x2, x3, x4, x5] = update_from_optitrack(natnetclient, t_now, ctrl_period, x1, x2, x3, x4, x5)
+function [x1, x2, x3, x4, x5, x6, x7, x8, x9, x10] = update_from_optitrack(natnetclient, t_now, ctrl_period, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10)
 %UPDATE_FROM_OPTITRACK_C 更新位姿数据
-%   它的定位貌似和函数'getdata_from_optitrack'重叠了。
+%   功能貌似和函数'getdata_from_optitrack'重叠了。
 
 data = natnetclient.getFrame;
 fTimestamp = data.fTimestamp;   % 获取当前时间戳
 
-% model = natnetclient.getModelDescription;
-% if ( model.RigidBodyCount < 1 )
-% 	warning('[OptiTrack] Cannot receive data.\n');
-% end
 if(data.nRigidBodies < 1)
     warning('[OptiTrack] Cannot receive data.\n');
 end
 
-% ???
-p = [x1.p, x2.p, x3.p, x4.p, x5.p];
-q = [x1.q, x2.q, x3.q, x4.q, x5.q];
+p = [x1.p, x2.p, x3.p, x4.p, x5.p, x6.p, x7.p, x8.p, x9.p, x10.p];
+q = [x1.q, x2.q, x3.q, x4.q, x5.q, x6.q, x7.q, x8.q, x9.q, x10.q];
 
 for i = 1:data.nRigidBodies
     id = data.RigidBodies(i).ID;
@@ -38,6 +33,16 @@ for i = 1:data.nRigidBodies
         x4 = plant_info(x4, p, q, fTimestamp, t_now, ctrl_period);
     elseif(id == 5)
         x5 = plant_info(x5, p, q, fTimestamp, t_now, ctrl_period);
+    elseif(id == 6)
+        x6 = plant_info(x6, p, q, fTimestamp, t_now, ctrl_period);
+    elseif(id == 7)
+        x7 = plant_info(x7, p, q, fTimestamp, t_now, ctrl_period);
+    elseif(id == 8)
+        x8 = plant_info(x8, p, q, fTimestamp, t_now, ctrl_period);
+    elseif(id == 9)
+        x9 = plant_info(x9, p, q, fTimestamp, t_now, ctrl_period);
+    elseif(id == 10)
+        x10 = plant_info(x10, p, q, fTimestamp, t_now, ctrl_period);
     end
 end
 

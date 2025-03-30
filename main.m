@@ -19,19 +19,35 @@ cmd  = gamepad2uavcmd(joy);     % the command form gamepad
 
 tello.command_port = 8889;
 tello.udp_command  = udpport("LocalPort", tello.command_port);
-global tello1_ip tello2_ip tello3_ip tello4_ip tello5_ip;
+global tello1_ip tello2_ip tello3_ip tello4_ip tello5_ip ...
+    tello6_ip tello7_ip tello8_ip tello9_ip tello10_ip;
+
 tello1_ip = '192.168.1.111';
 tello2_ip = '192.168.1.112';
 tello3_ip = '192.168.1.113';
 tello4_ip = '192.168.1.114';
 tello5_ip = '192.168.1.115';
+
+tello6_ip = '192.168.1.116';
+tello7_ip = '192.168.1.117';
+tello8_ip = '192.168.1.118';
+tello9_ip = '192.168.1.119';
+tello10_ip = '192.168.1.120';
+
 write(tello.udp_command, uint8('command'), tello1_ip, tello.command_port);
 write(tello.udp_command, uint8('command'), tello2_ip, tello.command_port);
 write(tello.udp_command, uint8('command'), tello3_ip, tello.command_port);
 write(tello.udp_command, uint8('command'), tello4_ip, tello.command_port);
 write(tello.udp_command, uint8('command'), tello5_ip, tello.command_port);
+
+write(tello.udp_command, uint8('command'), tello6_ip, tello.command_port);
+write(tello.udp_command, uint8('command'), tello7_ip, tello.command_port);
+write(tello.udp_command, uint8('command'), tello8_ip, tello.command_port);
+write(tello.udp_command, uint8('command'), tello9_ip, tello.command_port);
+write(tello.udp_command, uint8('command'), tello10_ip, tello.command_port);
+
 % init states
-global record_x record_u record_cnt x1 x2 x3 x4 x5;        % 记录数据
+global record_x record_u record_cnt x1 x2 x3 x4 x5 x6 x7 x8 x9 x10;        % 记录数据
 global main_begin run_state;                  % 计时
 record_cnt = 0;
 run_state  = 0;
@@ -47,12 +63,26 @@ global v_ctrl4
 v_ctrl4 = velocity_controller_init();
 global v_ctrl5
 v_ctrl5 = velocity_controller_init();
+
+global v_ctrl6
+v_ctrl1 = velocity_controller_init();
+global v_ctrl7
+v_ctrl2 = velocity_controller_init();
+global v_ctrl8
+v_ctrl3 = velocity_controller_init();
+global v_ctrl9
+v_ctrl4 = velocity_controller_init();
+global v_ctrl10
+v_ctrl5 = velocity_controller_init();
+
+% 用于 追逐与包围任务
 global follow_p_ctrl_1
 follow_p_ctrl_1 = position_controller_init();
 global surround_p_ctrl_1
 surround_p_ctrl_1 = position_controller_init();
 global surround_p_ctrl_2
 surround_p_ctrl_2 = position_controller_init();
+
 global safe_distance
 safe_distance = 0.3;
 global is_crash
@@ -65,28 +95,30 @@ global p_r_uav3
 p_r_uav3 = [0;0;0];
 
 
-% optitrack
+%% optitrack
+%   本地运行，客户端和主机端都为'127.0.0.1' 
 natnetclient = init_optitrack('127.0.0.1', '127.0.0.1');
 [p, q, fTimestamp] = getdata_from_optitrack(natnetclient);
+
 x1 = plant_info([], p(:,1), q(:,1), fTimestamp, 0.0, ctrl_period);
 x2 = plant_info([], p(:,2), q(:,2), fTimestamp, 0.0, ctrl_period);
 x3 = plant_info([], p(:,3), q(:,3), fTimestamp, 0.0, ctrl_period);
 x4 = plant_info([], p(:,4), q(:,4), fTimestamp, 0.0, ctrl_period);
 x5 = plant_info([], p(:,5), q(:,5), fTimestamp, 0.0, ctrl_period);
-[x1, x2, x3, x4, x5] = update_from_optitrack(natnetclient, 0.0, ctrl_period, x1, x2, x3, x4, x5);
-% p = zeros(3, 5);
-% q = zeros(4, 5);
-% x1 = plant_info([], p(:,1), q(:,1), 0, 0.0, ctrl_period);
-% x2 = plant_info([], p(:,2), q(:,2), 0, 0.0, ctrl_period);
-% x3 = plant_info([], p(:,3), q(:,3), 0, 0.0, ctrl_period);
-% x4 = plant_info([], p(:,4), q(:,4), 0, 0.0, ctrl_period);
-% x5 = plant_info([], p(:,5), q(:,5), 0, 0.0, ctrl_period);
+
+x6 = plant_info([], p(:,6), q(:,6), fTimestamp, 0.0, ctrl_period);
+x7 = plant_info([], p(:,7), q(:,7), fTimestamp, 0.0, ctrl_period);
+x8 = plant_info([], p(:,8), q(:,8), fTimestamp, 0.0, ctrl_period);
+x9 = plant_info([], p(:,9), q(:,9), fTimestamp, 0.0, ctrl_period);
+x10 = plant_info([], p(:,10), q(:,10), fTimestamp, 0.0, ctrl_period);
+
+[x1, x2, x3, x4, x5, x6, x7, x8, x9, x10] = update_from_optitrack(natnetclient, 0.0, ctrl_period, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10);
 
 global p_last q_last t_0 t_1 t_2;
 t_0 = 0; t_1 = 0 ; t_2 = 0;
 p_last = p;
 q_last = q;
-if(size(p, 2) ~= 5)
+if(size(p, 2) ~= 10)
     error('初始化时，OptiTrack的反馈数量与设定数量不符，退出程序');
 end
 
@@ -105,15 +137,13 @@ global t_tracking;
 t_tracking = 0;
 
 global p_ref;
-p_ref = zeros(3, 5);
+p_ref = zeros(3, 10);
 
 % timer
 timer_handle = timer("ExecutionMode", "fixedRate", "Period", ctrl_period, ...
     "timerfcn", @(obj, event)timer_callback(obj, event, tello, natnetclient, joy, ctrl_period));
 
-% 画图
-% h = graphic([], x1, v_ctrl1, run_state, 0);
-
+% 安全相关 画图相关
 global A_fea_1 b_fea_1 A_fea_2 b_fea_2 A_fea_3 b_fea_3 A_fea_4 b_fea_4 A_fea_5 b_fea_5;
 global u_safe_1 u_safe_2 u_safe_3 u_safe_4 u_safe_5;
 u_safe_1 = zeros(3,1);
@@ -123,7 +153,6 @@ u_safe_4 = zeros(3,1);
 u_safe_5 = zeros(3,1);
 H = graphic_init();
 
-
 figure(1); hold on; axis equal; xlabel('x');ylabel('y');zlabel('z'); view(3); axis([-2, 2, -2, 2, 0, 3]);
 h(1) = animatedline('color', 'r', 'linewidth', 1, 'linestyle', '-');
 h(2) = animatedline('color', 'b', 'linewidth', 1, 'linestyle', '--');
@@ -132,18 +161,15 @@ h(4) = animatedline('color', 'k', 'linewidth', 1, 'linestyle', '-.');
 h(5) = animatedline('color', 'm', 'linewidth', 1, 'linestyle', '-');
 h_position = plot(0,0,'linestyle','none', 'marker', 'o', 'markersize', 10);
 
-    
-
 main_begin = tic;
 start(timer_handle);
-
 
 while true
     t_now = toc(main_begin);
     % 更新图像
-%     for i_a = 1:5
-%         addpoints(h(i_a), p_ref(1, i_a), p_ref(2, i_a), p_ref(3, i_a));
-%     end
+    % for i_a = 1:5
+    %     addpoints(h(i_a), p_ref(1, i_a), p_ref(2, i_a), p_ref(3, i_a));
+    % end
     addpoints(h(1), p_r_uav1(1), p_r_uav1(2), p_r_uav1(3));
     addpoints(h(2), p_r_uav2(1), p_r_uav2(2), p_r_uav2(3));
     addpoints(h(3), p_r_uav3(1), p_r_uav3(2), p_r_uav3(3));
@@ -152,10 +178,10 @@ while true
     h_position.YData = p_ref(2, :);
     h_position.ZData = p_ref(3, :);
     
-%     tic
+    % tic
     H = graphic_update(H, A_fea_1, b_fea_1, A_fea_2, b_fea_2, A_fea_3, b_fea_3, A_fea_4, b_fea_4, A_fea_5, b_fea_5, ...
         u_safe_1, u_safe_2, u_safe_3, u_safe_4, u_safe_5);
-%     toc
+    % toc
 
     if(t_now >= t_controller + 3.0)
         run_state = 0;
@@ -169,6 +195,12 @@ while true
         write(tello.udp_command, uint8('takeoff'), tello3_ip, tello.command_port);
         write(tello.udp_command, uint8('takeoff'), tello4_ip, tello.command_port);
         write(tello.udp_command, uint8('takeoff'), tello5_ip, tello.command_port);
+
+        write(tello.udp_command, uint8('takeoff'), tello6_ip, tello.command_port);
+        write(tello.udp_command, uint8('takeoff'), tello7_ip, tello.command_port);
+        write(tello.udp_command, uint8('takeoff'), tello8_ip, tello.command_port);
+        write(tello.udp_command, uint8('takeoff'), tello9_ip, tello.command_port);
+        write(tello.udp_command, uint8('takeoff'), tello10_ip, tello.command_port);
     elseif(run_state == 0)
         % 降落
         write(tello.udp_command, uint8('land'), tello1_ip, tello.command_port);
@@ -176,6 +208,12 @@ while true
         write(tello.udp_command, uint8('land'), tello3_ip, tello.command_port);
         write(tello.udp_command, uint8('land'), tello4_ip, tello.command_port);
         write(tello.udp_command, uint8('land'), tello5_ip, tello.command_port);
+
+        write(tello.udp_command, uint8('land'), tello6_ip, tello.command_port);
+        write(tello.udp_command, uint8('land'), tello7_ip, tello.command_port);
+        write(tello.udp_command, uint8('land'), tello8_ip, tello.command_port);
+        write(tello.udp_command, uint8('land'), tello9_ip, tello.command_port);
+        write(tello.udp_command, uint8('land'), tello10_ip, tello.command_port);
     else
         % 正常控制
         send_tello_rccontrol(tello, tello1_ip, v_ctrl1);
@@ -183,6 +221,12 @@ while true
         send_tello_rccontrol(tello, tello3_ip, v_ctrl3);
         send_tello_rccontrol(tello, tello4_ip, v_ctrl4);
         send_tello_rccontrol(tello, tello5_ip, v_ctrl5);
+
+        send_tello_rccontrol(tello, tello6_ip, v_ctrl6);
+        send_tello_rccontrol(tello, tello7_ip, v_ctrl7);
+        send_tello_rccontrol(tello, tello8_ip, v_ctrl8);
+        send_tello_rccontrol(tello, tello9_ip, v_ctrl9);
+        send_tello_rccontrol(tello, tello10_ip, v_ctrl10);
     end
     % 延迟一段时间
     pause(ctrl_period - (toc(main_begin) - t_now));
@@ -198,15 +242,14 @@ fprintf('Write logfile ``%s'''' \n', record_name);
 save(record_name, "record_x", "record_u", "record_cnt");
 
 
-
-
-
 function timer_callback(obj, event, tello, natnetclient, joy, ctrl_period)
-global record_x record_u record_cnt x1 x2 x3 x4 x5 u;
-global main_begin run_state control_state instruct biandui chase_state;
-global v_ctrl1 v_ctrl2 v_ctrl3 v_ctrl4 v_ctrl5 ;
-global tello1_ip tello2_ip tello3_ip tello4_ip tello5_ip;
+
+global record_x record_u record_cnt x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 u;
+global v_ctrl1 v_ctrl2 v_ctrl3 v_ctrl4 v_ctrl5 v_ctrl6 v_ctrl7 v_ctrl8 v_ctrl9 v_ctrl10;
+global tello1_ip tello2_ip tello3_ip tello4_ip tello5_ip tello6_ip tello7_ip tello8_ip tello9_ip tello10_ip;
+
 global p_last q_last t_0 t_1 t_2;
+global main_begin run_state;
 
 % 安全滤波相关参数
 global vx_r_global1 vy_r_global1 vz_r_global1; vx_r_global1 = 0; vy_r_global1 = 0; vz_r_global1 = 0;
@@ -217,6 +260,7 @@ global vx_r_global5 vy_r_global5 vz_r_global5; vx_r_global5 = 0; vy_r_global5 = 
 global follow_p_ctrl_1 surround_p_ctrl_1 surround_p_ctrl_2;
 global p_r_uav1 p_r_uav2 p_r_uav3;
 global safe_distance
+
 % this_loop = tic;
 record_cnt = record_cnt + 1;
 global t_controller;
@@ -240,43 +284,57 @@ t_controller = t_now;
 
 % 从OptiTrack更新反馈信息
 % [p, q, fTimestamp] = getdata_from_optitrack(natnetclient);
-[x1, x2, x3, x4, x5] = update_from_optitrack(natnetclient, t_now, ctrl_period, x1, x2, x3, x4, x5);
+[x1, x2, x3, x4, x5, x6, x7, x8, x9, x10] = update_from_optitrack(natnetclient, 0.0, ctrl_period, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10);
 
 % 从xbox手柄读取控制命令
 cmd  = gamepad2uavcmd(joy); % the command form gamepad
 
 % control
 if(cmd.start == true)
-    % 
+
     run_state = 1; 
     v_ctrl1 = velocity_controller_init();
     v_ctrl2 = velocity_controller_init();
     v_ctrl3 = velocity_controller_init();
     v_ctrl4 = velocity_controller_init();
     v_ctrl5 = velocity_controller_init();
+
+    v_ctrl6 = velocity_controller_init();
+    v_ctrl7 = velocity_controller_init();
+    v_ctrl8 = velocity_controller_init();
+    v_ctrl9 = velocity_controller_init();
+    v_ctrl10 = velocity_controller_init();
+
     send_tello_rccontrol(tello, tello1_ip, v_ctrl1);
     send_tello_rccontrol(tello, tello2_ip, v_ctrl2);
     send_tello_rccontrol(tello, tello3_ip, v_ctrl3);
     send_tello_rccontrol(tello, tello4_ip, v_ctrl4);
     send_tello_rccontrol(tello, tello5_ip, v_ctrl5);
+
+    send_tello_rccontrol(tello, tello6_ip, v_ctrl6);
+    send_tello_rccontrol(tello, tello7_ip, v_ctrl7);
+    send_tello_rccontrol(tello, tello8_ip, v_ctrl8);
+    send_tello_rccontrol(tello, tello9_ip, v_ctrl9);
+    send_tello_rccontrol(tello, tello10_ip, v_ctrl10);
     fprintf('起飞.\n');
+
 elseif(cmd.back == true)
     run_state = 0;
     fprintf('降落.\n');
+
 elseif(cmd.A == true && cmd.RB == true)
     run_state = 2;
     t_collision_avoidance = t_now;
     collision_avoidance_state = 1;
     fprintf('对冲.\n');
+
 elseif(cmd.X == true && cmd.RB == true)
     run_state = 3;
     is_crash = false;
     formation_state = 1;
     t_formation = t_now;
     fprintf('编队.\n');
-elseif(cmd.LB == true && cmd.RB == true)
-    run_state = 4;
-    fprintf('手动控制.\n');
+
 elseif(cmd.Y == true && cmd.RB == true)
     run_state = 5;
     t_tracking = t_now;
@@ -285,166 +343,122 @@ end
 
 dist_det = 0.7;
 safe_distance = 0.35;
+
 if(run_state == 3)
     % 编队任务
-    height_ref = 1.2;
-    radius_ref = 1.5;
+    height_ref = 1.2;   % 高度
+    radius_ref = 1.5;   % 内圈半径
+    radius_ref_o = 2.2;   % 外圈半径
     safe_distance = 0.2;
     t = t_now - t_formation;
     if(formation_state == 1)
         fprintf('编队任务-定位阶段，按A进入公转阶段,%d,%f\n', formation_state, t);
         safe_distance = 0.45;
+
         for i_f = 1:5
             p_ref(:, i_f) = [radius_ref*sin(2*pi*(i_f-1)/5); radius_ref*cos(2*pi*(i_f-1)/5); height_ref];
         end
+        for i_f = 6:10
+            p_ref(:, i_f) = [radius_ref_o*sin(2*pi*(i_f-1)/5); radius_ref_o*cos(2*pi*(i_f-1)/5); height_ref];
+        end
+
         if(cmd.A == true && t >= 2.0)
             t_formation     = t_now;
             formation_state = 2;
         end
-    elseif(formation_state == 2)
+    elseif(formation_state == 2)    %公转编队
         fprintf('编队任务-公转阶段，%d,%f\n', formation_state,t);
-        T = 10.0;
-        for i_f = 1:5
+        
+        for i_f = 1:5   % 内圈
+            T = 10.0;
             p_ref(:, i_f) = [radius_ref*sin(2*pi*(i_f-1)/5+2*pi*t/T); radius_ref*cos(2*pi*(i_f-1)/5+2*pi*t/T); height_ref];
         end
+
+        for i_f = 6:10  % 外圈
+            T = 14.7;
+            p_ref(:, i_f) = [radius_ref_o*sin(2*pi*(i_f-1)/5-2*pi*t/T); radius_ref_o*cos(2*pi*(i_f-1)/5-2*pi*t/T); height_ref];
+        end
+
         if(t >= 1.8*T)
             formation_state = 3;
         end
-    elseif(formation_state == 3)
-        fprintf('编队任务-公转结束，按B进入一字型编队（东西走向）,%d,%f\n', formation_state, t);
-        for i_f = 1:5
-            p_ref(:, i_f) = [-1.5; 3*dist_det-dist_det*i_f; height_ref];
-        end
-        if(cmd.B == true)
-            t_formation     = t_now;
-            formation_state = 4;
-        end
-    elseif(formation_state == 4)
-        fprintf('编队任务-执行一字型编队，向东,%d,%f\n', formation_state, t);
-        T = 3.0;
-        for i_f = 1:5
-            p_ref(:, i_f) = [min(-1.5 + 3*t/T, 1.5); 3*dist_det-dist_det*i_f; height_ref];
-        end
-        if(t >= T+2.0)
-            t_formation     = t_now;
-            formation_state = 5;
-        end
-    elseif(formation_state == 5)
-        fprintf('编队任务-执行一字型编队，向西方,%d,%f\n', formation_state, t);
-        T = 3.0;
-        for i_f = 1:5
-            p_ref(:, i_f) = [max(1.5 - 3*t/T, -1.5); 3*dist_det-dist_det*i_f; height_ref];
-        end
-        if(t >= T+2.0)
-            t_formation     = t_now;
-            formation_state = 6;
-        end
-    elseif(formation_state == 6)
-        fprintf('编队任务-编队转向南北方向,%d,%f\n', formation_state, t);
-        T = 5.0;
-        for i_f = 1:5
-            theta = min(t/T*pi/2, pi/2);
-            R = [cos(theta), -sin(theta); sin(theta), cos(theta)];
-            p_xy  = [-1.5; 3*dist_det-dist_det*i_f];
-            p_ref(:, i_f) = [R*(p_xy-[-1.5; 2*dist_det]) + [-1.5; 2*dist_det]; height_ref];
-        end
-        if(t >= T+2.0)
-            t_formation     = t_now;
-            formation_state = 7;
-        end
-    elseif(formation_state == 7)
-        fprintf('编队任务-执行一字型编队，向南方,%d,%f\n', formation_state, t);
-        T = 5.0;
-        for i_f = 1:5
-            p_ref(:, i_f) = [-3*dist_det + dist_det*i_f; max(1.5 - 3*t/T, -1.5); height_ref];
-        end
-        if(t >= T+2.0)
-            t_formation     = t_now;
-            formation_state = 8;
-        end
-    elseif(formation_state == 8)
-        fprintf('编队任务-执行一字型编队，向北方,%d,%f\n', formation_state, t);
-        T = 5.0;
-        for i_f = 1:5
-            p_ref(:, i_f) = [-3*dist_det + dist_det*i_f; min(-1.5 + 3*t/T, 1.5); height_ref];
-        end
-        if(t >= T+2.0)
-            t_formation     = t_now;
-            formation_state = 9;
-        end
-    elseif(formation_state == 9)
-        fprintf('编队任务-编队结束，准备进入对冲阶段,%d,%f\n', formation_state, t);
-        T = 5;
-        p_ref(:, 1) = [min(-2*dist_det+dist_det*t/T, -0.50); 1.5; height_ref];
-        p_ref(:, 3) = [                               0.00 ; 1.5; height_ref];
-        p_ref(:, 5) = [max( 2*dist_det-dist_det*t/T,  0.50); 1.5; height_ref];
-        p_ref(:, 2) = [min(-dist_det+dist_det/2*t/T, -0.25); max(1.5-3.0*t/T,-1.5); height_ref];
-        p_ref(:, 4) = [max( dist_det-dist_det/2*t/T,  0.25); max(1.5-3.0*t/T,-1.5); height_ref];
-        if(t >= T+1.0)
-            t_formation     = t_now;
-            formation_state = 10;
-        end
-    elseif(formation_state == 10)
+
+    elseif(formation_state == 3)    % 大圆圈编队
         fprintf('编队任务-编队结束，等待进入对冲阶段,%d,%f\n', formation_state, t);
-        p_ref(:, 1) = [-dist_det; 1.5; height_ref];
-        p_ref(:, 3) = [ 0.0; 1.5; height_ref];
-        p_ref(:, 5) = [ dist_det; 1.5; height_ref];
-        p_ref(:, 2) = [-dist_det/2; -1.5; height_ref];
-        p_ref(:, 4) = [ dist_det/2; -1.5; height_ref];
+
+        for i_f = 6:10
+            p_ref(:, i_f) = [radius_ref_o*sin(2*pi*(i_f-1)/5); radius_ref_o*cos(2*pi*(i_f-1)/5); height_ref];
+        end
+
+        for i_f = 1:5
+            p_ref(:, i_f) = [radius_ref_o*sin(2*pi*(i_f-1/2)/5); radius_ref_o*cos(2*pi*(i_f-1/2)/5); height_ref];
+        end
+
     end
+
 elseif(run_state == 2)
     % 对冲
     safe_distance = 0.40;
-    height_ref_2uav = 1.35;
-    height_ref_3uav = 1.25;
+    height_ref_uav_1_5 = 1.35;
+    height_ref_uav_6_10 = 1.25;
+    radius_ref_o = 2.2;     % 外圈半径
     t = t_now - t_collision_avoidance;
-    T = 3.0;
+    T = 4.0;
     if(collision_avoidance_state == 1)
-        fprintf('对冲任务-开始，南北对冲，三架由北向南，两架由南向北，按下A进行反向对冲，%d\n', collision_avoidance_state);
-        p_ref(:, 1) = [-dist_det;  max(1.5-3*t/T, -1.5); height_ref_3uav];
-        p_ref(:, 3) = [     0.00;  max(1.5-3*t/T, -1.5); height_ref_3uav];
-        p_ref(:, 5) = [ dist_det;  max(1.5-3*t/T, -1.5); height_ref_3uav];
-        p_ref(:, 2) = [-dist_det/2;  min(-1.5+3*t/T, 1.5); height_ref_2uav];
-        p_ref(:, 4) = [ dist_det/2;  min(-1.5+3*t/T, 1.5); height_ref_2uav];
-        
+        fprintf('对冲任务-开始，奇数次对冲，按下A进行反向对冲，%d\n', collision_avoidance_state);
+        for i_f = 6:10
+            tx0 = radius_ref_o*sin(2*pi*(i_f-1)/5);
+            ty0 = radius_ref_o*cos(2*pi*(i_f-1)/5);
+            tx = radius_ref_o*sin(2*pi*(i_f-1)/5 + 11/20);
+            ty = radius_ref_o*cos(2*pi*(i_f-1)/5 + 11/20);
+            diff_x = tx - tx0;
+            diff_y = ty - ty0;
+            p_ref(:, i_f) = [tx0+diff_x*t/T, ty0+diff_y*t/T, height_ref_uav_6_10];  % 不知道如何复现类似原作中max、min函数的限幅逻辑，故没有使用
+        end
+
+        for i_f = 1:5
+            tx0 = radius_ref_o*sin(2*pi*(i_f-1/2)/5);
+            ty0 = radius_ref_o*cos(2*pi*(i_f-1/2)/5);
+            tx = radius_ref_o*sin(2*pi*(i_f-1/2)/5 + 11/20);
+            ty = radius_ref_o*cos(2*pi*(i_f-1/2)/5 + 11/20);
+            diff_x = tx - tx0;
+            diff_y = ty - ty0;
+            p_ref(:, i_f) = [tx0+diff_x*t/T, ty0+diff_y*t/T, height_ref_uav_1_5];
+        end
+
         if(t >= T*1.1 && cmd.A == true)
             collision_avoidance_state = 2;
             t_collision_avoidance = t_now;
         end
     elseif(collision_avoidance_state == 2)
-        fprintf('对冲任务-开始，南北对冲，三架由南向北，两架由北向南，按下A进行反向对冲，%d\n', collision_avoidance_state);
-        p_ref(:, 1) = [-dist_det;  min(-1.5+3*t/T, 1.5); height_ref_3uav];
-        p_ref(:, 3) = [ 0.00;  min(-1.5+3*t/T, 1.5); height_ref_3uav];
-        p_ref(:, 5) = [ dist_det;  min(-1.5+3*t/T, 1.5); height_ref_3uav];
-        p_ref(:, 2) = [-dist_det/2;  max(1.5-3*t/T, -1.5); height_ref_2uav];
-        p_ref(:, 4) = [ dist_det/2;  max(1.5-3*t/T, -1.5); height_ref_2uav];
+        fprintf('对冲任务-开始，偶数次对冲，按下A进行反向对冲，%d\n', collision_avoidance_state);
+        
+        for i_f = 6:10
+            tx = radius_ref_o*sin(2*pi*(i_f-1)/5);
+            ty = radius_ref_o*cos(2*pi*(i_f-1)/5);
+            tx0 = radius_ref_o*sin(2*pi*(i_f-1)/5 + 11/20);
+            ty0 = radius_ref_o*cos(2*pi*(i_f-1)/5 + 11/20);
+            diff_x = tx - tx0;
+            diff_y = ty - ty0;
+            p_ref(:, i_f) = [tx0+diff_x*t/T, ty0+diff_y*t/T, height_ref_uav_6_10];  % 不知道如何复现类似原作中max、min函数的限幅逻辑，故没有使用
+        end
+
+        for i_f = 1:5
+            tx = radius_ref_o*sin(2*pi*(i_f-1/2)/5);
+            ty = radius_ref_o*cos(2*pi*(i_f-1/2)/5);
+            tx0 = radius_ref_o*sin(2*pi*(i_f-1/2)/5 + 11/20);
+            ty0 = radius_ref_o*cos(2*pi*(i_f-1/2)/5 + 11/20);
+            diff_x = tx - tx0;
+            diff_y = ty - ty0;
+            p_ref(:, i_f) = [tx0+diff_x*t/T, ty0+diff_y*t/T, height_ref_uav_1_5];
+        end
         
         if(t >= T*1.1 && cmd.A == true)
             collision_avoidance_state = 1;
             t_collision_avoidance = t_now;
         end
     end
-elseif(run_state == 5)
-    % 2 跟踪 4
-    fprintf('追逐与包围任务\n');
 
-    follow_distance = 0.65;
-%     follow_v_theta = atan2(x4.v(2), x4.v(1));   % 被跟踪目标的速度方向的弧度  atan2(vy,vx)
-    follow_v_theta = 0;
-    [follow_v, p_r_uav2, follow_p_ctrl_1] = ...
-        follow(follow_p_ctrl_1, ctrl_period, ...
-        x4.p(1), x4.p(2), x4.p(3), follow_v_theta, ...
-        x2.p(1), x2.p(2), x2.p(3), follow_distance);
-    
-    % 1 5 包围 3
-    surround_distance = 0.65;
-%     surround_v_theta = atan2(x5.v(2), x5.v(1));   % 被跟踪目标的速度方向的弧度  atan2(vy,vx)
-    surround_v_theta = 0;
-    [surround_v_1, surround_v_2, p_r_uav1, p_r_uav3, surround_p_ctrl_1, surround_p_ctrl_2] = ...
-        surround(surround_p_ctrl_1, surround_p_ctrl_2, ctrl_period, ...
-        x5.p(1), x5.p(2), x5.p(3), surround_v_theta, ...
-        x1.p(1), x1.p(2), x1.p(3), ...
-        x3.p(1), x3.p(2), x3.p(3), surround_distance);
 end
 
 % return;
@@ -688,4 +702,5 @@ H.arrow5.UData = v5(1); H.arrow5.VData = v5(2);
 % xlabel('x(t)');ylabel('y(t)');zlabel('z(t)');
 % axis([env_x(1) env_x(2) env_y(1) env_y(2) env_z(1) env_z(2)]);
 % title('可行集');
+
 end
