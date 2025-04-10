@@ -3,6 +3,7 @@ addpath(genpath("optitrack_c"));
 addpath("velocity_controller");
 addpath("peripheral");
 addpath("follow_or_surround");
+addpath("cbf_2d");
 
 % 清理遗留的句柄
 close_handles_script;
@@ -178,11 +179,10 @@ while true
     h_position.YData = p_ref(2, :);
     h_position.ZData = p_ref(3, :);
     
-    % tic
-    H = graphic_update(H, A_fea_1, b_fea_1, A_fea_2, b_fea_2, A_fea_3, b_fea_3, A_fea_4, b_fea_4, A_fea_5, b_fea_5, ...
-        u_safe_1, u_safe_2, u_safe_3, u_safe_4, u_safe_5);
-    % toc
-
+    % 作废。A_fea_*, b_fea_*等经修改后，无法获取
+    % H = graphic_update(H, A_fea_1, b_fea_1, A_fea_2, b_fea_2, A_fea_3, b_fea_3, A_fea_4, b_fea_4, A_fea_5, b_fea_5, ...
+    %     u_safe_1, u_safe_2, u_safe_3, u_safe_4, u_safe_5);
+    
     if(t_now >= t_controller + 3.0)
         run_state = 0;
         warning('控制器出现错误，降落');
@@ -231,6 +231,7 @@ while true
     % 延迟一段时间
     pause(ctrl_period - (toc(main_begin) - t_now));
 end
+
 stop(timer_handle);
 delete(timer_handle);
 
@@ -514,34 +515,39 @@ end
           3、u_aim：智能单体的标称控制指令--列向量表示  vx vy vz
           4、safe_distance：安全裕度
 %}
-p = [x1.p, x2.p, x3.p, x4.p, x5.p];
-global A_fea_1 b_fea_1 A_fea_2 b_fea_2 A_fea_3 b_fea_3 A_fea_4 b_fea_4 A_fea_5 b_fea_5;
-global u_safe_1 u_safe_2 u_safe_3 u_safe_4 u_safe_5;
+
+p = [x1.p, x2.p, x3.p, x4.p, x5.p, x6.p, x7.p, x8.p, x9.p, x10.p];
+p_2d = p(1:2,:);
+global u_safe_1 u_safe_2 u_safe_3 u_safe_4 u_safe_5 u_safe_6 u_safe_7 u_safe_8 u_safe_9 u_safe_10;
+
 % fprintf('安全控制\n');
-% fprintf('size of p: %d, %d\n', size(p,1), size(p,2));
-ith_agent_1 = 1;
-u_aim_1     = [vx_r_global1;vy_r_global1;vz_r_global1];
-[A_fea_1, b_fea_1, u_safe_1] = safety_filter(ith_agent_1, p, u_aim_1, safe_distance, is_crash);
-% num_contrains_1 = 
-% H.feasibleRegionOriginal_1 = half_space_2D(H.feasibleRegionOriginal_1,     AA((1+(1 - 1)*num_contrains):1*num_contrains, :),       bb((1+(1 - 1)*num_contrains):1*num_contrains, :), H.axes_range, 'm', 'domain', 'Original', p_original);
-ith_agent_2 = 2;
-u_aim_2     = [vx_r_global2;vy_r_global2;vz_r_global2];
-[A_fea_2, b_fea_2, u_safe_2] = safety_filter(ith_agent_2, p, u_aim_2, safe_distance, is_crash);
-% H.feasibleRegionOriginal_2 = half_space_2D(H.feasibleRegionOriginal_2,     AA((1+(1 - 1)*num_contrains):1*num_contrains, :),       bb((1+(1 - 1)*num_contrains):1*num_contrains, :), H.axes_range, 'm', 'domain', 'Original', p_original);
-ith_agent_3 = 3;
-u_aim_3   = [vx_r_global3;vy_r_global3;vz_r_global3];
-[A_fea_3, b_fea_3, u_safe_3] = safety_filter(ith_agent_3, p, u_aim_3, safe_distance, is_crash);
-% H.feasibleRegionOriginal_3 = half_space_2D(H.feasibleRegionOriginal_3,     AA((1+(1 - 1)*num_contrains):1*num_contrains, :),       bb((1+(1 - 1)*num_contrains):1*num_contrains, :), H.axes_range, 'm', 'domain', 'Original', p_original);
-ith_agent_4 = 4;
-u_aim_4     = [vx_r_global4;vy_r_global4;vz_r_global4];
-[A_fea_4, b_fea_4, u_safe_4] = safety_filter(ith_agent_4, p, u_aim_4, safe_distance, is_crash);
-% H.feasibleRegionOriginal_4 = half_space_2D(H.feasibleRegionOriginal_4,     AA((1+(1 - 1)*num_contrains):1*num_contrains, :),       bb((1+(1 - 1)*num_contrains):1*num_contrains, :), H.axes_range, 'm', 'domain', 'Original', p_original);
-ith_agent_5 = 5;
-u_aim_5   = [vx_r_global5;vy_r_global5;vz_r_global5];
-[A_fea_5, b_fea_5, u_safe_5] = safety_filter(ith_agent_5, p, u_aim_5, safe_distance, is_crash);
-% H.feasibleRegionOriginal_5 = half_space_2D(H.feasibleRegionOriginal_5,     AA((1+(1 - 1)*num_contrains):1*num_contrains, :),       bb((1+(1 - 1)*num_contrains):1*num_contrains, :), H.axes_range, 'm', 'domain', 'Original', p_original);
+% cui: 此处完全修改为集中式表达
+u_aim_1 = [vx_r_global1;vy_r_global1;vz_r_global1];
+u_aim_2 = [vx_r_global2;vy_r_global2;vz_r_global2];
+u_aim_3 = [vx_r_global3;vy_r_global3;vz_r_global3];
+u_aim_4 = [vx_r_global4;vy_r_global4;vz_r_global4];
+u_aim_5 = [vx_r_global5;vy_r_global5;vz_r_global5];
 
+u_aim_6 = [vx_r_global6;vy_r_global6;vz_r_global6];
+u_aim_7 = [vx_r_global7;vy_r_global7;vz_r_global7];
+u_aim_8 = [vx_r_global8;vy_r_global8;vz_r_global8];
+u_aim_9 = [vx_r_global9;vy_r_global9;vz_r_global9];
+u_aim_10 = [vx_r_global10;vy_r_global10;vz_r_global10];
 
+u_aim = [u_aim_1, u_aim_2,u_aim_3,u_aim_4,u_aim_5,u_aim_6,u_aim_7,u_aim_8,u_aim_9,u_aim_10];
+u_aim_2d = u_aim(1:2, :);
+
+u_safe = centralized_safety_filter(p, u_aim_2d, safe_distance);
+u_safe_1(1:2) = u_safe(:, 1);
+u_safe_2(1:2) = u_safe(:, 2);
+u_safe_3(1:2) = u_safe(:, 3);
+u_safe_4(1:2) = u_safe(:, 4);
+u_safe_5(1:2) = u_safe(:, 5);
+u_safe_6(1:2) = u_safe(:, 6);
+u_safe_7(1:2) = u_safe(:, 7);
+u_safe_8(1:2) = u_safe(:, 8);
+u_safe_9(1:2) = u_safe(:, 9);
+u_safe_10(1:2) = u_safe(:, 10);
 
 % 画可行集
 % H.feasibleRegionOriginal_1 = half_space_2D(H.feasibleRegionOriginal_1,     A_fea_1(1:end, :),    b_fea_1(1:end, :), H.axes_range, 'm', 'domain', 'Original', [0;0]);
