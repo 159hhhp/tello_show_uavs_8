@@ -1,1 +1,57 @@
+# ============================================================
+# tello_show_uavs_8 .gitignore
+# 只忽略"非源码"文件：日志数据、构建产物、二进制、归档包。
+# 运行时必需的 DLL 通过 ! 例外保留。
+# ============================================================
+
+# ---- 日志与数据文件 ----
+# 飞行日志（tello_s_buffer），单个 1-6 MB，不入库
+*.mat
+# MATLAB 自动保存副本
+*.asv
+# Simulink 数据文件
+*.sid
+
+# ---- 打包归档 ----
+*.zip
+*.rar
+*.7z
+*.tar
+*.gz
+
+# ---- C/C++ 构建产物（NatNetSDK 示例工程的 Release/x64 输出） ----
+*.obj
+*.o
+*.iobj
+*.ipdb
+*.pdb
+*.res
+*.recipe
+*.tlog/
+*.lastbuildstate
+*.log
+*.exe
+# MSBuild 中间文件
+*.vcxproj.FileListAbsolute.txt
+*.vcxproj.AssemblyReference.cache
+# 示例程序配置（随 .exe 一并忽略）
+*.exe.config
+
+# ---- 二进制库 ----
+# 注：optitrack_c/lib/x64/ 下的 NatNetML.dll / NatNetLib.dll 是运行时
+#     依赖（NET.addAssembly），必须保留在版本库中，因此用 ! 例外。
+*.dll
+*.lib
+!optitrack_c/lib/x64/*.dll
+!optitrack_c/lib/x64/*.lib
+
+# ---- 已废弃目录 ----
+# optitrack_c/ 已取代 optitrack/
 optitrack/
+
+# ---- 编辑器 / 系统杂项 ----
+.vscode/
+.idea/
+*.swp
+Desktop.ini
+Thumbs.db

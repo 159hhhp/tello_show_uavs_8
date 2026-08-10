@@ -10,13 +10,14 @@
 %}
 function [u_safe] = centralized_safety_filter(pos_all, u_aim, safe_distance)
     opt           = optimset('Display','off');
-    N = size(pos_all, 2);
+    N = size(pos_all, 2) ;
+%% 输入限幅
+
 %% 参数设置
     radius_agent  = 0.15;               %运动体半径（假设所有运动体膨胀圆半径一致）
-    Len_site = 2.5+safe_distance;       %场地大小设置,+前数字是设定值。Len对应x轴，Wid对应y轴
-    Wid_site = 2.5+safe_distance;
+    Len_site = 3.0+safe_distance;       %场地大小设置。Len对应x轴，Wid对应y轴
+    Wid_site = 3.0+safe_distance;
     u_weight = ones(1, N);              %智能体优先级系数（对应QP中权重矩阵）默认全为1
-    u_weight(5)=5;
 %% 边界的4*N个安全约束：A_boundary*X<h_boundary(未扣除radius_agent)
 %A_boundary为[4*N,2*N]矩阵,对应约束[px+;px-;py+;py-]*[vx,vy]'
 A_init = eye(2*N);
@@ -56,12 +57,12 @@ end
 %衰减率与安全裕度设置
 for i = 1:length(h_final)
     if(h_final(i)-safe_distance > 0)
-        alpha = 3.0;                                  % alpha取值需要 ≤ 1/T    T为主函数循环的周期
+        alpha = 2.0;                                  % alpha取值需要 ≤ 1/T    T为主函数循环的周期
         b(i,1) = alpha*(h_final(i)-safe_distance);    % h(x) = h-D
     else
         alpha = 0.5;
         b(i,1) = alpha*(h_final(i)-safe_distance);    % h(x) = h-D
-        fprintf('%d is_crashed\n',i);
+%         fprintf('%d is_crashed\n',i);
     end
 end
 % 集中式QP权重矩阵                             
@@ -71,8 +72,12 @@ for i = 1:(2*N)
     E_2N(i, i) = E_2N(i, i) * u_weight(i);
     u_aim(i) =    u_aim(i) * u_weight(i);
 end
+
 %集中QP求解
-[u_safe, fval, exitflag, output, lambda] =  quadprog(E_2N, -u_aim, A_final, b, [],[],[],[],[],opt);   %使用格式min 1/2*(E_2N-2)*u^2+(-u_aim)u       (A)u<(b)
+lb = -0.7 * ones(2*N, 1);
+ub =  0.7 *ones(2*N, 1);
+[u_safe, fval, exitflag, output, lambda] =  quadprog(E_2N, -u_aim, A_final, b, [],[],lb,ub,[],opt);   %使用格式min 1/2*(E_2N-2)*u^2+(-u_aim)u       (A)u<(b)
+
 %无解告警
 if(exitflag == -2)
     fprintf('QP is infeasible.\n');
