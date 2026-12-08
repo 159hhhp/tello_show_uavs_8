@@ -1,4 +1,4 @@
-% =====================================================================
+ % =====================================================================
 %  main.m —— 8 架 Tello 编队/对冲演示主程序（实时控制）
 %
 %  [架构总览]
@@ -38,6 +38,9 @@ close all; clear all; clc;
 % 控制周期（秒），即 timer 与速度控制器的执行周期
 ctrl_period = 50e-3;
 
+% 飞行日志保存目录
+log_dir = 'logs';
+
 %% ===== 1. 外设初始化：Xbox 手柄 + UDP 指令端口 =====
 % 手柄：读取按键/摇杆，生成 cmd 结构体（见 gamepad2uavcmd.m）
 global cmd;
@@ -76,7 +79,7 @@ run_state  = 0;
 %% ===== 5. OptiTrack 动作捕捉初始化 =====
 %   本地运行，客户端和主机端都为'127.0.0.1'
 %   host ip, client ip
-natnetclient = init_optitrack('192.168.1.36', '192.168.1.200');
+natnetclient = init_optitrack('192.168.1.2', '192.168.1.107');
 [p, q, fTimestamp] = getdata_from_optitrack(natnetclient);
 
 %% ===== 6. 创建二维可视化对象（Visualv1.2/drawfunction.m） =====
@@ -177,7 +180,7 @@ while true
             write(udp_command, uint8('land'), tello_s(i).ip, command_port);
         end
 
-        record_name = ['E', char(datetime('now', 'Format', 'yyMMdd_HHmmss')), '.mat'];
+        record_name = fullfile(log_dir, ['E', char(datetime('now', 'Format', 'yyMMdd_HHmmss')), '.mat']);
         fprintf('Write logfile ``%s'''' \n', record_name);
         save(record_name, "tello_s_buffer");
         break;
